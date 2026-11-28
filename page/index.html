@@ -106,24 +106,6 @@
       </ol>
     </section>
 
-    <section>
-      <h2>Evidências da Execução</h2>
-      <div class="evidence-grid">
-        <figure>
-          <img src="images/01_route53_hosted_zone_records.png" alt="Registros DNS configurados na Hosted Zone do Route 53">
-          <figcaption>1. Registros tipo A configurados com política de roteamento Failover (Primary e Secondary) e TTL de 15 segundos.</figcaption>
-        </figure>
-        <figure>
-          <img src="images/02_health_check_unhealthy.png" alt="Health Check Primary-Website-Health com status Unhealthy">
-          <figcaption>2. Health Check Primary-Website-Health indicando status Unhealthy após a interrupção da CafeInstance1.</figcaption>
-        </figure>
-        <figure>
-          <img src="images/03_failover_secondary_site.png" alt="Aplicação carregada na instância secundária us-west-2b">
-          <figcaption>3. Site da cafeteria respondendo pela CafeInstance2 (IP 16.146.239.104) na Zona de Disponibilidade us-west-2b após o failover.</figcaption>
-        </figure>
-      </div>
-    </section>
-
     <section class="flashcards-section">
       <h2>Flashcards de Revisão</h2>
       <div class="flashcard-box">
