@@ -42,12 +42,15 @@ O ambiente inicial provisionado via AWS CloudFormation conta com duas instância
 - **Amazon SNS:** Envio de notificações por e-mail quando o endpoint primário fica indisponível.
 - **Amazon CloudWatch:** Monitoramento do estado da Health Check e disparo de alarme.
 
-## 6. Página do Projeto
+## 6. Conteúdos Interativos
 
-Acesse a documentação visual publicada via GitHub Pages:  
-[https://brunogacarvalho.github.io/lab-176-roteamento-failover-route-53/](https://brunogacarvalho.github.io/lab-176-roteamento-failover-route-53/)
+Acesse a [página do laboratório](https://brunogacarvalho.github.io/lab-176-roteamento-failover-route-53/) para revisar os principais conceitos por meio de 8 flashcards interativos.
 
 ## 7. Créditos
 
-- **Autor:** Bruno Carvalho
-- **Programa:** AWS re/Start - Escola da Nuvem
+Laboratório realizado durante a formação em Computação em Nuvem (AWS re/Start) da **Escola da Nuvem**.
+
+- Professor: [Raphael Ohlsen](https://br.linkedin.com/in/raphael-ohlsen)
+- Instituição: [Escola da Nuvem](https://escoladanuvem.org/) | [LinkedIn da Escola da Nuvem](https://www.linkedin.com/school/escola-da-nuvem/)
+
+Laboratório realizado como parte da formação em Computação em Nuvem AWS.
