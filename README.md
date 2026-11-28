@@ -1,4 +1,4 @@
-# Lab 176 - Roteamento de Failover do Amazon Route 53
+# Lab 13 - Lab 176 - Roteamento de Failover do Amazon Route 53
 
 Registro educacional do laboratório prático **Amazon Route 53 Failover Routing**, realizado durante o programa **AWS re/Start** em parceria com a **Escola da Nuvem**.
 
