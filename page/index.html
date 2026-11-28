@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 176 - Roteamento de Failover do Amazon Route 53</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <span class="lab-tag">AWS re/Start - Escola da Nuvem | Lab 176</span>
+      <h1>Roteamento de Failover do Amazon Route 53</h1>
+      <p class="subtitle">Configuração de alta disponibilidade DNS ativo-passivo com Health Checks e notificações via Amazon SNS.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <h2>Objetivo</h2>
+      <p>Configurar o roteamento de failover no Amazon Route 53 para redirecionar automaticamente o tráfego de uma aplicação web entre duas Zonas de Disponibilidade caso a instância primária fique indisponível, além de enviar alertas por e-mail quando a verificação de integridade falhar.</p>
+    </section>
+
+    <section>
+      <h2>Serviços AWS Utilizados</h2>
+      <div class="services-grid">
+        <div class="service-card">
+          <h3>Amazon Route 53</h3>
+          <p>Gerenciamento da Hosted Zone, registros DNS tipo A com política Failover e Health Check HTTP.</p>
+        </div>
+        <div class="service-card">
+          <h3>Amazon EC2</h3>
+          <p>Duas instâncias com pilha LAMP hospedando a aplicação da cafeteria em Zonas de Disponibilidade distintas.</p>
+        </div>
+        <div class="service-card">
+          <h3>Amazon SNS</h3>
+          <p>Tópico de notificação para envio de alertas por e-mail em caso de falha no endpoint primário.</p>
+        </div>
+        <div class="service-card">
+          <h3>Amazon CloudWatch</h3>
+          <p>Alarme vinculado à Health Check para monitorar o status de integridade do site principal.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Arquitetura e Fluxo de Failover</h2>
+      <p>O ambiente inicial já contava com duas instâncias EC2 provisionadas via CloudFormation: <code>CafeInstance1</code> (<code>us-west-2a</code>) e <code>CafeInstance2</code> (<code>us-west-2b</code>), além da Hosted Zone pública <code>6039943_1795895793.vocareum.training</code>.</p>
+      <ul>
+        <li><strong>Estado normal:</strong> O Route 53 responde às consultas DNS de <code>www</code> com o IP público da <code>CafeInstance1</code> (<code>50.112.29.34</code>).</li>
+        <li><strong>Detecção de falha:</strong> A Health Check verifica <code>http://50.112.29.34:80/cafe</code> a cada 10 segundos. Após 2 falhas consecutivas, o status muda para <em>Unhealthy</em>.</li>
+        <li><strong>Contingência e alerta:</strong> O CloudWatch aciona o alarme enviado via SNS por e-mail e o Route 53 passa a encaminhar os usuários para o registro secundário (<code>16.146.239.104</code>).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Configurações Importantes</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Configuração</th>
+              <th>Valor Aplicado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Health Check</td>
+              <td>Endpoint e Caminho</td>
+              <td><code>50.112.29.34:80/cafe</code> (HTTP)</td>
+            </tr>
+            <tr>
+              <td>Health Check</td>
+              <td>Intervalo / Limite de Falha</td>
+              <td>Rápido (10 segundos) / 2 falhas</td>
+            </tr>
+            <tr>
+              <td>Registro Primário</td>
+              <td>Nome / Tipo / TTL</td>
+              <td><code>www</code> / <code>A</code> / <code>15s</code> (Failover Primary)</td>
+            </tr>
+            <tr>
+              <td>Registro Secundário</td>
+              <td>Nome / Tipo / TTL</td>
+              <td><code>www</code> / <code>A</code> / <code>15s</code> (Failover Secondary)</td>
+            </tr>
+            <tr>
+              <td>Notificação</td>
+              <td>Tópico SNS</td>
+              <td><code>Primary-Website-Health</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Etapas Realizadas e Resultados</h2>
+      <ol>
+        <li><strong>Validação inicial:</strong> Acesso direto aos URLs das duas instâncias EC2 confirmando que ambas executavam a aplicação da cafeteria em Zonas de Disponibilidade separadas.</li>
+        <li><strong>Health Check e SNS:</strong> Criação da verificação <code>Primary-Website-Health</code>, configuração do alarme e confirmação da assinatura no e-mail cadastrado.</li>
+        <li><strong>Registros DNS:</strong> Criação dos registros <code>FailoverPrimary</code> (associado à Health Check) e <code>FailoverSecondary</code> na Hosted Zone.</li>
+        <li><strong>Simulação de desastre:</strong> Interrupção manual da <code>CafeInstance1</code> no console EC2, transição da Health Check para <em>Unhealthy</em>, recebimento do e-mail de alarme e redirecionamento automático do tráfego para a <code>CafeInstance2</code> na zona <code>us-west-2b</code>.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Evidências da Execução</h2>
+      <div class="evidence-grid">
+        <figure>
+          <img src="images/01_route53_hosted_zone_records.png" alt="Registros DNS configurados na Hosted Zone do Route 53">
+          <figcaption>1. Registros tipo A configurados com política de roteamento Failover (Primary e Secondary) e TTL de 15 segundos.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/02_health_check_unhealthy.png" alt="Health Check Primary-Website-Health com status Unhealthy">
+          <figcaption>2. Health Check Primary-Website-Health indicando status Unhealthy após a interrupção da CafeInstance1.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/03_failover_secondary_site.png" alt="Aplicação carregada na instância secundária us-west-2b">
+          <figcaption>3. Site da cafeteria respondendo pela CafeInstance2 (IP 16.146.239.104) na Zona de Disponibilidade us-west-2b após o failover.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="flashcards-section">
+      <h2>Flashcards de Revisão</h2>
+      <div class="flashcard-box">
+        <div class="flashcard-counter" id="card-counter">Cartão 1 de 8</div>
+        <div class="flashcard-question" id="card-question"></div>
+        <div class="flashcard-answer" id="card-answer"></div>
+        <div class="flashcard-controls">
+          <button type="button" id="prev-btn">Anterior</button>
+          <button type="button" class="primary-btn" id="toggle-btn">Mostrar resposta</button>
+          <button type="button" id="next-btn">Próximo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Documentação educacional desenvolvida por <strong>Bruno Carvalho</strong> - Programa AWS re/Start (Escola da Nuvem).</p>
+      <p><a href="https://github.com/brunogacarvalho/lab-176-roteamento-failover-route-53" target="_blank" rel="noopener">Repositório no GitHub</a> | <a href="https://brunogacarvalho.github.io/aws-indice-labs/" target="_blank" rel="noopener">Catálogo de Laboratórios</a></p>
+    </div>
+  </footer>
+
+  <script>
+    const flashcards = [
+      {
+        q: "Qual é a finalidade da política de roteamento Failover no Amazon Route 53?",
+        a: "Permitir uma arquitetura ativo-passivo na qual o tráfego é enviado ao recurso primário enquanto ele estiver íntegro e redirecionado automaticamente para um recurso secundário em caso de falha."
+      },
+      {
+        q: "Por que apenas o registro primário foi associado a uma Health Check neste laboratório?",
+        a: "Porque o registro secundário atua como destino de contingência quando o primário falha. Se o primário ficar Unhealthy, o Route 53 entrega o registro secundário mesmo sem uma Health Check vinculada a ele."
+      },
+      {
+        q: "Por que configuramos o TTL dos registros A como 15 segundos?",
+        a: "Um TTL (Time to Live) baixo reduz o tempo em que os resolvers DNS mantêm o endereço IP antigo em cache, acelerando a percepção da troca de IP pelos clientes durante um failover."
+      },
+      {
+        q: "O que significam os parâmetros 'Intervalo rápido (10 segundos)' e 'Limite de falha: 2' na Health Check?",
+        a: "Os verificadores do Route 53 testam o endpoint a cada 10 segundos e consideram o recurso não íntegro após 2 verificações consecutivas sem resposta HTTP válida, reduzindo o tempo de detecção da falha."
+      },
+      {
+        q: "Qual serviço da AWS envia a notificação por e-mail quando a Health Check muda para Unhealthy?",
+        a: "O Amazon SNS (Simple Notification Service), acionado por um alarme do Amazon CloudWatch vinculado à Health Check do Route 53."
+      },
+      {
+        q: "Por que o caminho '/cafe' foi especificado na configuração da Health Check?",
+        a: "Para garantir que o Route 53 teste a disponibilidade real da aplicação web da cafeteria na porta 80, e não apenas se o servidor responde na raiz."
+      },
+      {
+        q: "Quais registros já existem por padrão ao criar ou abrir uma Hosted Zone pública no Route 53?",
+        a: "Os registros NS (Name Server), que definem os servidores de nomes autoritativos do domínio, e SOA (Start of Authority), que armazena metadados administrativos da zona."
+      },
+      {
+        q: "Como validamos no navegador que o failover ocorreu com sucesso após parar a CafeInstance1?",
+        a: "Atualizando o endereço www.<dominio>.vocareum.training/cafe/ e verificando na seção Server Information que o IP mudou para o da CafeInstance2 e a Zona de Disponibilidade passou de us-west-2a para us-west-2b."
+      }
+    ];
+
+    let currentIndex = 0;
+    const counterEl = document.getElementById("card-counter");
+    const questionEl = document.getElementById("card-question");
+    const answerEl = document.getElementById("card-answer");
+    const toggleBtn = document.getElementById("toggle-btn");
+
+    function renderCard() {
+      const card = flashcards[currentIndex];
+      counterEl.textContent = `Cartão ${currentIndex + 1} de ${flashcards.length}`;
+      questionEl.textContent = card.q;
+      answerEl.textContent = card.a;
+      answerEl.classList.remove("visible");
+      toggleBtn.textContent = "Mostrar resposta";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const isVisible = answerEl.classList.toggle("visible");
+      toggleBtn.textContent = isVisible ? "Ocultar resposta" : "Mostrar resposta";
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length;
+      renderCard();
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex + 1) % flashcards.length;
+      renderCard();
+    });
+
+    renderCard();
+  </script>
+</body>
+</html>
